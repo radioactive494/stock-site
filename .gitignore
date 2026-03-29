@@ -1,0 +1,5 @@
+nifty_csv_only.db
+__pycache__/
+*.pyc
+.env
+venv/

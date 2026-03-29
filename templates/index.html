@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nifty Stock Viewer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --panel: #111827;
+      --border: #1e2d45;
+      --accent: #00f5c4;
+      --accent2: #ff6b35;
+      --accent3: #7c3aed;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,245,196,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,245,196,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 24px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 48px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 28px;
+    }
+
+    .logo-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 0 20px rgba(0,245,196,0.3);
+    }
+
+    .header-text h1 {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .header-text p {
+      color: var(--muted);
+      font-size: 13px;
+      font-family: 'Space Mono', monospace;
+      margin-top: 2px;
+    }
+
+    .live-badge {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(34,197,94,0.1);
+      border: 1px solid rgba(34,197,94,0.3);
+      color: var(--green);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .live-dot {
+      width: 7px; height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    /* Form Panel */
+    .form-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .form-panel::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent3), var(--accent2));
+    }
+
+    .form-panel h2 {
+      font-size: 14px;
+      font-family: 'Space Mono', monospace;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .field-group {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Search box */
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      background: #0d1424;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 16px 12px 40px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'Space Mono', monospace;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-wrap input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,245,196,0.1);
+    }
+
+    .search-wrap .search-icon {
+      position: absolute;
+      left: 12px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    /* Dropdown */
+    .select-wrap {
+      position: relative;
+    }
+
+    .select-wrap select {
+      width: 100%;
+      background: #0d1424;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 40px 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'Space Mono', monospace;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .select-wrap select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,245,196,0.1);
+    }
+
+    .select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 14px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent);
+      pointer-events: none;
+      font-size: 16px;
+    }
+
+    /* Submit Button */
+    .btn-view {
+      background: linear-gradient(135deg, var(--accent), #00c9a0);
+      color: #0a0e1a;
+      border: none;
+      padding: 13px 32px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Syne', sans-serif;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-view:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,245,196,0.35);
+    }
+
+    .btn-view:active { transform: translateY(0); }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      flex: 1;
+      min-width: 140px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .stat-card:nth-child(1) { animation-delay: 0.05s; }
+    .stat-card:nth-child(2) { animation-delay: 0.1s; }
+    .stat-card:nth-child(3) { animation-delay: 0.15s; }
+    .stat-card:nth-child(4) { animation-delay: 0.2s; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .stat-card .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .stat-card .stat-value {
+      font-size: 22px;
+      font-weight: 800;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .stat-card.open  .stat-value { color: var(--gold); }
+    .stat-card.close .stat-value { color: var(--accent); }
+    .stat-card.high  .stat-value { color: var(--green); }
+    .stat-card.low   .stat-value { color: var(--red); }
+
+    /* Table Panel */
+    .table-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      animation: fadeUp 0.5s ease 0.2s both;
+    }
+
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .symbol-badge {
+      background: linear-gradient(135deg, rgba(0,245,196,0.15), rgba(124,58,237,0.15));
+      border: 1px solid rgba(0,245,196,0.3);
+      color: var(--accent);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .row-count {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead tr {
+      background: rgba(0,245,196,0.05);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      padding: 14px 20px;
+      text-align: left;
+      font-size: 11px;
+      font-family: 'Space Mono', monospace;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 400;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(30,45,69,0.6);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+      background: rgba(0,245,196,0.04);
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+
+    td {
+      padding: 13px 20px;
+      font-size: 13px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text);
+    }
+
+    td.date-cell {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    td.high-cell { color: var(--green); }
+    td.low-cell  { color: var(--red); }
+    td.close-cell { color: var(--accent); font-weight: 700; }
+
+    .change-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .change-pill.up {
+      background: rgba(34,197,94,0.15);
+      color: var(--green);
+    }
+
+    .change-pill.down {
+      background: rgba(239,68,68,0.15);
+      color: var(--red);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .big-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      filter: grayscale(0.3);
+    }
+
+    .empty-state p {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    @media (max-width: 600px) {
+      .form-row { flex-direction: column; }
+      .stats-bar { flex-direction: column; }
+      header { flex-wrap: wrap; }
+      .live-badge { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-icon">📈</div>
+    <div class="header-text">
+      <h1>NIFTY Stock Viewer</h1>
+      <p>NSE Market Data Terminal</p>
+    </div>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      NIFTY DATA
+    </div>
+  </header>
+
+  <!-- Form Panel -->
+  <div class="form-panel">
+    <h2>// Select Instrument</h2>
+    <form method="POST">
+      <div class="form-row">
+        <!-- Search box -->
+        <div class="field-group">
+          <label>Search Symbol</label>
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Type to filter... e.g. RELIANCE" autocomplete="off"/>
+          </div>
+        </div>
+
+        <!-- Dropdown -->
+        <div class="field-group">
+          <label>Select Stock</label>
+          <div class="select-wrap">
+            <select name="symbol" id="symbolSelect">
+              {% for s in symbols %}
+              <option value="{{s}}" {% if s == selected %}selected{% endif %}>{{s}}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label style="visibility:hidden;">Go</label>
+          <button type="submit" class="btn-view">▶ VIEW DATA</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {% if table_data %}
+  <!-- Stats Cards -->
+  {% set last = table_data[-1] %}
+  {% set first = table_data[0] %}
+  <div class="stats-bar">
+    <div class="stat-card open">
+      <div class="stat-label">Latest Open</div>
+      <div class="stat-value">{{ "%.2f"|format(last.open) }}</div>
+    </div>
+    <div class="stat-card high">
+      <div class="stat-label">Latest High</div>
+      <div class="stat-value">{{ "%.2f"|format(last.high) }}</div>
+    </div>
+    <div class="stat-card low">
+      <div class="stat-label">Latest Low</div>
+      <div class="stat-value">{{ "%.2f"|format(last.low) }}</div>
+    </div>
+    <div class="stat-card close">
+      <div class="stat-label">Latest Close</div>
+      <div class="stat-value">{{ "%.2f"|format(last.close) }}</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-panel">
+    <div class="table-header">
+      <h3>
+        Price History
+        <span class="symbol-badge">{{ selected }}</span>
+      </h3>
+      <span class="row-count">{{ table_data|length }} records</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Open</th>
+            <th>High</th>
+            <th>Low</th>
+            <th>Close</th>
+            <th>Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in table_data %}
+          <tr>
+            <td class="date-cell">{{ row.date }}</td>
+            <td>{{ "%.2f"|format(row.open) }}</td>
+            <td class="high-cell">{{ "%.2f"|format(row.high) }}</td>
+            <td class="low-cell">{{ "%.2f"|format(row.low) }}</td>
+            <td class="close-cell">{{ "%.2f"|format(row.close) }}</td>
+            <td>
+              {% set chg = row.close - row.open %}
+              {% if chg >= 0 %}
+                <span class="change-pill up">▲ {{ "%.2f"|format(chg) }}</span>
+              {% else %}
+                <span class="change-pill down">▼ {{ "%.2f"|format(chg|abs) }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="table-panel">
+    <div class="empty-state">
+      <div class="big-icon">📊</div>
+      <p>Select a stock symbol and click VIEW DATA to load price history</p>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+  // Live search filtering for the dropdown
+  const searchInput = document.getElementById('searchInput');
+  const symbolSelect = document.getElementById('symbolSelect');
+  const allOptions = Array.from(symbolSelect.options).map(o => ({
+    value: o.value, text: o.text
+  }));
+
+  searchInput.addEventListener('input', function () {
+    const query = this.value.trim().toUpperCase();
+    const current = symbolSelect.value;
+
+    symbolSelect.innerHTML = '';
+    const filtered = query
+      ? allOptions.filter(o => o.text.includes(query))
+      : allOptions;
+
+    filtered.forEach(o => {
+      const opt = document.createElement('option');
+      opt.value = o.value;
+      opt.text = o.text;
+      if (o.value === current) opt.selected = true;
+      symbolSelect.appendChild(opt);
+    });
+
+    // Auto-select first match
+    if (filtered.length > 0 && query) {
+      symbolSelect.value = filtered[0].value;
+    }
+  });
+</script>
+
+</body>
+</html>
